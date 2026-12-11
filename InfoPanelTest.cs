@@ -34,8 +34,8 @@ namespace Oxide.Plugins
             i = Mathf.Clamp(i, 0, Pages.Length - 1);
             int old; selected.TryGetValue(p.userID, out old);
             selected[p.userID] = i;
-            DrawMenu(p);                      // menu has no images, so it never flickers
             if (i != old) DrawPage(p);        // page images only reload when the page really changes
+            DrawMenu(p);                      // drawn last so it stays on top and clickable; no images, so no flicker
         }
 
         [ConsoleCommand("ipt.report")]
@@ -76,8 +76,8 @@ namespace Oxide.Plugins
             Click(c, W, "ipt.close", 929, 527, 90, 36);
             CuiHelper.DestroyUi(p, Ui);
             CuiHelper.AddUi(p, c);
-            DrawMenu(p);
             DrawPage(p);
+            DrawMenu(p);
         }
 
         // The menu: highlight drawn as plain shapes (no image), text and click areas.
