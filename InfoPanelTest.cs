@@ -7,13 +7,18 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("Info Panel Test", "Bottle Of Lean", "0.1.0")]
+    [Info("Info Panel Test", "Bottle Of Lean", "0.2.0")]
     public class InfoPanelTest : RustPlugin
     {
         // Images are hosted in the ui folder of the GitHub repo.
         private const string ImgBase = "https://raw.githubusercontent.com/MrLocke-Dev/bottloflean-server-manager/main/ui/";
         private const string Bg = ImgBase + "info_panel_bg.png";
         private const string Highlight = ImgBase + "menu_highlight.png";
+        private const string HomeLayer = ImgBase + "home_layer.png";
+        private const string BtnGo = ImgBase + "btn_tile_go.png";
+        private const string BtnGhost = ImgBase + "btn_tile_ghost.png";
+        private const string BtnReport = ImgBase + "btn_report.png";
+        private const string BtnClose = ImgBase + "btn_close.png";
 
         private const string Ui = "IPT.Root";
         private static readonly string[] Pages = { "Home", "Rules", "Kits", "Shop", "Clans", "Teleport", "Server info", "Links" };
@@ -30,6 +35,9 @@ namespace Oxide.Plugins
             selected[p.userID] = Mathf.Clamp(i, 0, Pages.Length - 1);
             Draw(p);
         }
+
+        [ConsoleCommand("ipt.report")]
+        private void CcReport(ConsoleSystem.Arg arg) { var p = arg.Player(); if (p != null) p.ChatMessage("Report a player: coming in a later step."); }
 
         [ConsoleCommand("ipt.close")]
         private void CcClose(ConsoleSystem.Arg arg) { var p = arg.Player(); if (p != null) CuiHelper.DestroyUi(p, Ui); }
@@ -79,9 +87,56 @@ namespace Oxide.Plugins
                 c.Add(new CuiElement { Parent = w, Components = { new CuiButtonComponent { Command = $"ipt.page {i}", Color = "0 0 0 0" }, At(10, y, 200, 36) } });
             }
 
+
+            // Bottom buttons (on every page)
+            Img(c, w, BtnReport, 10, 527, 200, 36); Label(c, w, "Report a player", 14, 10, 527, 200, 36, "#FFE3DA", TextAnchor.MiddleCenter);
+            Click(c, w, "ipt.report", 10, 527, 200, 36);
+            Img(c, w, BtnClose, 929, 527, 90, 36); Label(c, w, "Close", 14, 929, 527, 90, 36, "#F6F1E4", TextAnchor.MiddleCenter);
+            Click(c, w, "ipt.close", 929, 527, 90, 36);
+
+            if (sel == 0) DrawHome(c, w, p);
+
             CuiHelper.DestroyUi(p, Ui);
             CuiHelper.AddUi(p, c);
         }
+
+        private void DrawHome(CuiElementContainer c, string w, BasePlayer p)
+        {
+            Img(c, w, HomeLayer, 0, 0, 1040, 580);
+            Label(c, w, ("Welcome, " + p.displayName).ToUpper(), 34, 245, 16, 760, 42, "#E3D9C6");
+            Label(c, w, "2x gather, active admins and a fresh map every Thursday. Here's everything you need to get going.", 14, 245, 58, 774, 22, "#D6CCB8", TextAnchor.MiddleLeft, "robotocondensed-regular.ttf");
+            var info = new[] { new[] { "GATHER RATE", "2x" }, new[] { "MAX TEAM", "4 players" }, new[] { "MAP WIPE", "Thursdays 19:00" }, new[] { "BP WIPE", "Monthly" } };
+            const float x0 = 245f, cw = 774f; float bw = (cw - 30f) / 4f, tw = (cw - 24f) / 3f;
+            for (int i = 0; i < 4; i++)
+            {
+                var x = x0 + i * (bw + 10f);
+                Label(c, w, info[i][0], 11, x + 12, 100, bw - 20, 18, "#A99F8E");
+                Label(c, w, info[i][1], 20, x + 12, 122, bw - 20, 32, "#E3D9C6");
+            }
+            var tiles = new[]
+            {
+                new[] { "RULES", "No cheating, scripting or exploiting bugs.", "5 rules", "Read the rules", "1", "ghost" },
+                new[] { "KITS", "Your Starter kit is ready to claim.", "4 kits", "Claim starter kit", "2", "go" },
+                new[] { "SHOP", "You have 1,250 coins.", "12 items", "Open shop", "3", "ghost" },
+            };
+            for (int i = 0; i < 3; i++)
+            {
+                var t = tiles[i]; var x = x0 + i * (tw + 12f);
+                Label(c, w, t[0], 18, x + 24, 179, tw - 30, 40, "#E3D9C6");
+                Label(c, w, t[1], 15, x + 14, 226, tw - 28, 60, "#E3D9C6", TextAnchor.UpperLeft, "robotocondensed-regular.ttf");
+                Label(c, w, t[2], 12, x + 14, 296, tw - 28, 20, "#8A8172", TextAnchor.MiddleLeft, "robotocondensed-regular.ttf");
+                Img(c, w, t[5] == "go" ? BtnGo : BtnGhost, x + 14, 458, tw - 28, 36);
+                Label(c, w, t[3], 14, x + 14, 458, tw - 28, 36, t[5] == "go" ? "#F6F1E4" : "#E3D9C6", TextAnchor.MiddleCenter);
+                Click(c, w, "ipt.page " + t[4], x + 14, 458, tw - 28, 36);
+            }
+        }
+
+        private static void Img(CuiElementContainer c, string parent, string url, float x, float y, float w, float h)
+            => c.Add(new CuiElement { Parent = parent, Components = { new CuiRawImageComponent { Url = url, Color = "1 1 1 1" }, At(x, y, w, h) } });
+        private static void Label(CuiElementContainer c, string parent, string text, int size, float x, float y, float w, float h, string col, TextAnchor align = TextAnchor.MiddleLeft, string font = "robotocondensed-bold.ttf")
+            => c.Add(new CuiElement { Parent = parent, Components = { new CuiTextComponent { Text = text, FontSize = size, Font = font, Align = align, Color = Hex(col) }, At(x, y, w, h) } });
+        private static void Click(CuiElementContainer c, string parent, string cmd, float x, float y, float w, float h)
+            => c.Add(new CuiElement { Parent = parent, Components = { new CuiButtonComponent { Command = cmd, Color = "0 0 0 0" }, At(x, y, w, h) } });
 
         private static string Hex(string hex)
         {
