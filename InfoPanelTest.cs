@@ -112,7 +112,7 @@ namespace Oxide.Plugins
         {
             var p = arg.Player(); if (p == null || !CanEdit(p)) return;
             Dictionary<string, string> d; if (!drafts.TryGetValue(p.userID, out d)) return;
-            var full = (arg.FullString ?? "").Trim(); var sp = full.IndexOf(' ');
+            var full = arg.FullString.ToString().Trim(); var sp = full.IndexOf(' ');
             var key = sp < 0 ? full : full.Substring(0, sp); var val = sp < 0 ? "" : full.Substring(sp + 1).Trim().Trim('"');
             if (!Defaults.ContainsKey(key)) return;
             d[key] = val;
